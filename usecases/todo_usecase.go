@@ -2,6 +2,7 @@ package usecases
 
 import (
 	"errors"
+	"fmt"
 	"time"
 
 	"github.com/google/uuid"
@@ -9,6 +10,8 @@ import (
 	"github.com/ninahf618/go-todo-api/domain/repositories"
 	"github.com/ninahf618/go-todo-api/domain/valueobjects"
 )
+
+const CopySuffix = "のコピー"
 
 type TodoUsecase interface {
 	List(userID string, f repositories.TodoListFilter) ([]entities.Todo, error)
@@ -116,9 +119,13 @@ func (u *todoUsecase) Duplicate(userID, id string) (*entities.Todo, error) {
 		return nil, errors.New("todo not found")
 	}
 
-	newTitle := src.Title.String() + "のコピー"
-	if len([]rune(newTitle)) > 50 {
-		return nil, errors.New("Todo title too long, please shorten the original todo")
+	newTitle := src.Title.String() + CopySuffix
+	newLen := len([]rune(newTitle))
+	if newLen > valueobjects.MaxNameLen {
+		return nil, fmt.Errorf(
+			"title too long after duplication (%d characters, max %d). Please shorten the original title",
+			newLen, valueobjects.MaxNameLen,
+		)
 	}
 
 	newID := uuid.NewString()
