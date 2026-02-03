@@ -43,6 +43,13 @@ func (h *UserHandler) Register(c *gin.Context) {
 
 	user, err := h.usecase.Register(body.Username, body.Email, body.Password)
 	if err != nil {
+		errLower := strings.ToLower(err.Error())
+		if strings.Contains(errLower, "already exists") ||
+			strings.Contains(errLower, "duplicate entry") ||
+			strings.Contains(errLower, "duplicate key") {
+			c.JSON(http.StatusConflict, gin.H{"error": "Email already exists, please login"})
+			return
+		}
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
@@ -74,4 +81,5 @@ func (h *UserHandler) Login(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusOK, gin.H{"token": token})
+
 }
